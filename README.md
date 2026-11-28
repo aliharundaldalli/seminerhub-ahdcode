@@ -12,20 +12,20 @@ Bütün kod AhdCode **v2.12.0** ile yazıldı ve her klasör `ahdcode check app.
 | --- | --- | --- |
 | `part-1/` | Part 1 | Kurulum (`ahdcode init web` → Basic), ilk değişiklik |
 | `part-2/` | Part 2 | Menü, ortak çerçeve ve alt bilgi, Seminerler sayfası, seminer kartı, stil |
-| `part-3a/` | Part 3a | SQLite veritabanı ve migration'lar, kayıt formu, doğrulama, parola özeti (Argon2id) |
-| `part-3b/` | Part 3b | Giriş/çıkış ve oturum, hesap sayfası, seminer seçimi, PDF yaka kartı, yetki (403) |
-| `part-4a/` | Part 4a | Roller ve organizatör paneli, seminer ekleme, kayıt silme, karekod doğrulama sayfası |
-| `part-4b/` | Part 4b | Hoş geldin e-postası, anket, grafik, Excel raporu, kalıcı oturumlar, yayına hazırlık |
+| `part-3/` | Part 3 | SQLite veritabanı ve migration'lar, kayıt formu, doğrulama, parola özeti (Argon2id) |
+| `part-4/` | Part 4 | Güvenlik testleri, giriş/çıkış ve oturum, hesap sayfası, seminer seçimi, PDF yaka kartı, yetki (403) |
+| `part-5/` | Part 5 | Roller ve organizatör paneli, seminer ekleme, kayıt silme, karekod doğrulama sayfası |
+| `part-6/` | Part 6 | Hoş geldin e-postası, anket, grafik, Excel raporu, kalıcı oturumlar, yayına hazırlık |
 | `cozumler/` | — | Videolardaki **alıştırmaların çözümleri** (aşağıda) |
 
 ## Çalıştırma
 
 ```bash
-cd part-4b                       # ya da istediğiniz klasör
+cd part-6                        # ya da istediğiniz klasör
 cp .env.example .env             # ayarlar (gerçek .env depoya konmaz)
 ```
 
-`part-3a` ve sonrası veritabanı kullanır. Veritabanı dosyası depoda yoktur; tabloları siz kurarsınız:
+`part-3` ve sonrası veritabanı kullanır. Veritabanı dosyası depoda yoktur; tabloları siz kurarsınız:
 
 ```bash
 mkdir storage
@@ -38,13 +38,13 @@ ahdcode migrate up --db storage/seminerhub.db
 ahdcode dev app.ahd
 ```
 
-**İlk organizatör** (`part-4a` ve sonrası): siteye kayıt olun, sonra kendinizi elle organizatör yapın:
+**İlk organizatör** (`part-5` ve sonrası): siteye kayıt olun, sonra kendinizi elle organizatör yapın:
 
 ```bash
 sqlite3 storage/seminerhub.db "UPDATE katilimcilar SET rol = 'organizator' WHERE eposta = 'sizin@adresiniz';"
 ```
 
-**E-posta** (`part-4b`): `.env`'deki `MAIL_*` ayarları boşsa site e-posta göndermeden çalışır.
+**E-posta** (`part-6`): `.env`'deki `MAIL_*` ayarları boşsa site e-posta göndermeden çalışır.
 Gerçek gönderim için Gmail uygulama şifresi kullanın; asıl Gmail parolanızı asla yazmayın.
 
 ## Alıştırmalar ve çözümleri (`cozumler/`)
