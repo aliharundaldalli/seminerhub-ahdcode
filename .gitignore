@@ -1,0 +1,7 @@
+.env
+storage/
+build/
+releases/
+*.dev
+*.run
+.DS_Store

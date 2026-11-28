@@ -1,0 +1,93 @@
+require("Config/App.ahd")
+require("Config/Database.ahd")
+require("Services/WelcomeMail.ahd")
+require("Layouts/Main.ahd")
+bring Identity
+bring Security
+bring SQLite
+bring Web
+from SQLite bring (Database, SQLiteError)
+from Web bring (RequestContext, Response, AppConfig, HTMLNode, Form, OldInput, ValidationErrors)
+
+registerView: Function := (
+    context: RequestContext
+    old: OldInput
+    errors: ValidationErrors
+    status: Int := 200
+) -> Response {
+    config: Local AppConfig := configuration()
+    content: Local List<HTMLNode> := [Web.UI.h1("Kayıt ol")]
+
+    notice: Local String? := context.flashTake("notice")
+    if notice != null {
+        content.add(Web.UI.p(notice, {"class": "alert alert-success"}))
+    }
+    if errors.any() {
+        items: Local List<HTMLNode> := []
+        for message in errors.messages() {
+            items.add(Web.UI.li(message))
+        }
+        content.add(Web.UI.ul(items, {"class": "alert alert-danger"}))
+    }
+
+    content.add(Web.UI.form(
+        [
+            Web.UI.csrfField(context)
+            Web.UI.labelFor("ad_soyad", "Ad Soyad", {"class": "form-label"})
+            Web.UI.input("text", "ad_soyad", old.value("ad_soyad"), {"id": "ad_soyad", "class": "form-control mb-3"})
+            Web.UI.labelFor("eposta", "E-posta", {"class": "form-label"})
+            Web.UI.input("email", "eposta", old.value("eposta"), {"id": "eposta", "class": "form-control mb-3"})
+            Web.UI.labelFor("parola", "Parola", {"class": "form-label"})
+            Web.UI.input("password", "parola", "", {"id": "parola", "class": "form-control mb-3"})
+            Web.UI.labelFor("parola_tekrar", "Parola (tekrar)", {"class": "form-label"})
+            Web.UI.input("password", "parola_tekrar", "", {"id": "parola_tekrar", "class": "form-control mb-3"})
+            Web.UI.button("Kayıt ol", {"type": "submit", "class": "btn btn-primary"})
+        ]
+        {"method": "post", "action": "/kayit"}
+    ))
+    return context.respond(mainLayout(config, "Kayıt ol", content, status))
+}
+
+registerPage: Function := (context: RequestContext) -> Response {
+    form: Local Form := context.form()
+    return registerView(context, form.old([]), Web.errors())
+}
+
+registerSubmit: Function := (context: RequestContext) -> Response {
+    form: Local Form := context.form()
+    if context.csrfValid() == false {
+        return context.respond(Web.text("Forbidden", 403))
+    }
+    errors: Local ValidationErrors := Web.errors()
+    errors.required("ad_soyad", form.value("ad_soyad"), "Ad Soyad boş bırakılamaz.")
+    errors.email("eposta", form.value("eposta"), "Geçerli bir e-posta adresi girin.")
+    errors.minLength("parola", form.value("parola"), 8, "Parola en az 8 karakter olmalı.")
+    errors.matches("parola_tekrar", form.value("parola_tekrar"), form.value("parola"), "Parolalar eşleşmiyor.")
+    if errors.any() {
+        return registerView(context, form.old(["ad_soyad", "eposta"]), errors, 422)
+    }
+
+    db: Local Database := openDb()
+    attempt {
+        db.execute(
+            "INSERT INTO katilimcilar (public_id, ad_soyad, eposta, parola_hash) VALUES (?, ?, ?, ?)"
+            [
+                SQLite.fromString(Identity.id())
+                SQLite.fromString(form.value("ad_soyad").trim())
+                SQLite.fromString(form.value("eposta").trim().lower())
+                SQLite.fromString(Security.passwordHash(form.value("parola")))
+            ]
+        )
+    }
+    except SQLiteError {
+        db.close()
+        errors.add("eposta", "Bu e-posta adresiyle zaten kayıt olunmuş.")
+        return registerView(context, form.old(["ad_soyad", "eposta"]), errors, 422)
+    }
+    db.close()
+
+    adSoyad: Local String := form.value("ad_soyad").trim()
+    sendWelcome(adSoyad, form.value("eposta").trim().lower())
+    context.flashSet("notice", "Kaydınız alındı, {adSoyad}. Hoş geldiniz!")
+    return context.respond(Web.redirect("/kayit"))
+}

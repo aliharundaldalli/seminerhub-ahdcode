@@ -1,0 +1,144 @@
+require("Config/App.ahd")
+require("Config/Database.ahd")
+require("Layouts/Main.ahd")
+require("Services/SurveyChart.ahd")
+require("Services/ExcelReport.ahd")
+bring HTTP
+bring SQLite
+bring Web
+from SQLite bring Database
+from Web bring (RequestContext, Response, AppConfig, HTMLNode, Form, ValidationErrors)
+
+adminPage: Function := (context: RequestContext) -> Response {
+    config: Local AppConfig := configuration()
+    db: Local Database := openDb()
+    people: Local := db.query(
+        "SELECT k.id, k.ad_soyad, k.eposta, k.rol, s.baslik FROM katilimcilar k LEFT JOIN seminerler s ON s.id = k.seminer_id ORDER BY k.id"
+    )
+    db.close()
+
+    rows: Local List<HTMLNode> := []
+    for p in people {
+        seminar: Local String := "—"
+        if p["baslik"].isNull() == false {
+            seminar = p["baslik"].string()
+        }
+        action: Local List<HTMLNode> := []
+        if p["rol"].string() == "katilimci" {
+            action.add(Web.UI.form(
+                [
+                    Web.UI.csrfField(context)
+                    Web.UI.input("hidden", "katilimci_id", str(p["id"].int()))
+                    Web.UI.button("Sil", {"type": "submit", "class": "btn btn-sm btn-outline-danger"})
+                ]
+                {"method": "post", "action": "/panel/sil", "data-onay": "Bu kayıt silinsin mi? Geri alınamaz."}
+            ))
+        }
+        rows.add(Web.UI.tr([
+            Web.UI.td(p["ad_soyad"].string())
+            Web.UI.td(p["eposta"].string())
+            Web.UI.td(seminar)
+            Web.UI.td(p["rol"].string())
+            Web.UI.tdNodes(action)
+        ]))
+    }
+
+    content: Local List<HTMLNode> := [
+        Web.UI.h1("Organizatör paneli")
+    ]
+    notice: Local String? := context.flashTake("notice")
+    if notice != null {
+        content.add(Web.UI.div([Web.UI.text(notice)], {"class": "alert alert-success"}))
+    }
+    problem: Local String? := context.flashTake("error")
+    if problem != null {
+        content.add(Web.UI.div([Web.UI.text(problem)], {"class": "alert alert-danger"}))
+    }
+    content.add(Web.UI.h2("Raporlar", {"class": "h4"}))
+    content.add(Web.UI.img("/panel/grafik", "Anket puanları grafiği", {"class": "img-fluid mb-2"}))
+    content.add(Web.UI.a("/panel/excel", "Excel raporunu indir", {"class": "btn btn-success mb-4"}))
+    content.add(Web.UI.h2("Yeni seminer", {"class": "h4"}))
+    content.add(Web.UI.form(
+        [
+            Web.UI.csrfField(context)
+            Web.UI.input("text", "baslik", "", {"class": "form-control mb-2", "placeholder": "Başlık"})
+            Web.UI.input("text", "tarih", "", {"class": "form-control mb-2", "placeholder": "Tarih (ör. 14 Ocak)"})
+            Web.UI.input("text", "konusmaci", "", {"class": "form-control mb-2", "placeholder": "Konuşmacı"})
+            Web.UI.button("Seminer ekle", {"type": "submit", "class": "btn btn-primary mb-4"})
+        ]
+        {"method": "post", "action": "/panel/seminer"}
+    ))
+    content.add(Web.UI.p("{len(people)} kayıt"))
+    content.add(Web.UI.table(
+        [
+            Web.UI.thead([Web.UI.tr([
+                Web.UI.th("Ad Soyad")
+                Web.UI.th("E-posta")
+                Web.UI.th("Seminer")
+                Web.UI.th("Rol")
+                Web.UI.th("")
+            ])])
+            Web.UI.tbody(rows)
+        ]
+        {"class": "table table-striped"}
+    ))
+    return context.respond(mainLayout(config, "Organizatör paneli", content))
+}
+
+addSeminar: Function := (context: RequestContext) -> Response {
+    form: Local Form := context.form()
+    if context.csrfValid() == false {
+        return context.respond(Web.text("Forbidden", 403))
+    }
+    errors: Local ValidationErrors := Web.errors()
+    errors.required("baslik", form.value("baslik"), "Başlık boş bırakılamaz.")
+    errors.required("tarih", form.value("tarih"), "Tarih boş bırakılamaz.")
+    errors.required("konusmaci", form.value("konusmaci"), "Konuşmacı boş bırakılamaz.")
+    if errors.any() {
+        context.flashSet("error", errors.messages()[0])
+        return context.respond(Web.redirect("/panel"))
+    }
+    db: Local Database := openDb()
+    db.execute(
+        "INSERT INTO seminerler (baslik, tarih, konusmaci) VALUES (?, ?, ?)"
+        [
+            SQLite.fromString(form.value("baslik").trim())
+            SQLite.fromString(form.value("tarih").trim())
+            SQLite.fromString(form.value("konusmaci").trim())
+        ]
+    )
+    db.close()
+    context.flashSet("notice", "Seminer eklendi.")
+    return context.respond(Web.redirect("/panel"))
+}
+
+deleteParticipant: Function := (context: RequestContext) -> Response {
+    form: Local Form := context.form()
+    if context.csrfValid() == false {
+        return context.respond(Web.text("Forbidden", 403))
+    }
+    db: Local Database := openDb()
+    deleted: Local Int := db.execute(
+        "DELETE FROM katilimcilar WHERE id = ? AND rol = 'katilimci'"
+        [SQLite.fromInt(int(form.value("katilimci_id")))]
+    )
+    db.close()
+    if deleted == 0 {
+        context.flashSet("error", "Bu kayıt silinemez.")
+        return context.respond(Web.redirect("/panel"))
+    }
+    context.flashSet("notice", "Kayıt silindi.")
+    return context.respond(Web.redirect("/panel"))
+}
+
+chartImage: Function := (context: RequestContext) -> Response {
+    return context.respond(HTTP.file(surveyChart(), "image/png"))
+}
+
+excelDownload: Function := (context: RequestContext) -> Response {
+    return context.respond(HTTP.download(
+        excelReport()
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+        "seminerhub-rapor.xlsx"
+    ))
+}

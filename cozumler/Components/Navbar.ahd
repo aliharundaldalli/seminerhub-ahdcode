@@ -1,0 +1,22 @@
+bring Web
+from Web bring HTMLNode
+
+// Çözüm (alıştırma): menü, kimin baktığına göre değişir.
+// signedIn: giriş yapılmış mı · organizer: bakan kişi organizatör mü
+navbar: Function := (signedIn: Bool := false, organizer: Bool := false) -> HTMLNode {
+    links: Local List<HTMLNode> := [
+        Web.UI.a("/", "Ana sayfa", {"class": "nav-link"})
+        Web.UI.a("/seminerler", "Seminerler", {"class": "nav-link"})
+        Web.UI.a("/hakkinda", "Hakkında", {"class": "nav-link"})
+    ]
+    if signedIn {
+        links.add(Web.UI.a("/hesabim", "Hesabım", {"class": "nav-link"}))
+    } else {
+        links.add(Web.UI.a("/giris", "Giriş yap", {"class": "nav-link"}))
+        links.add(Web.UI.a("/kayit", "Kayıt ol", {"class": "nav-link"}))
+    }
+    if organizer {
+        links.add(Web.UI.a("/panel", "Panel", {"class": "nav-link"}))
+    }
+    return Web.UI.nav(links, {"class": "nav app-topbar", "aria-label": "Ana gezinme"})
+}

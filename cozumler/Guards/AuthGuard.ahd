@@ -1,0 +1,31 @@
+require("Config/Database.ahd")
+bring SQLite
+bring Web
+from SQLite bring Database
+from Web bring (RequestContext, Response)
+
+requireAuth: Function := (context: RequestContext) -> Response? {
+    userId: Local String? := context.session.get("user_public_id")
+    if userId == null {
+        context.flashSet("error", "Bu sayfa için önce giriş yapmalısınız.")
+        return context.respond(Web.redirect("/giris"))
+    }
+    return null
+}
+
+requireOrganizer: Function := (context: RequestContext) -> Response? {
+    userId: Local String? := context.session.get("user_public_id")
+    if userId == null {
+        return context.respond(Web.redirect("/giris"))
+    }
+    db: Local Database := openDb()
+    rows: Local := db.query(
+        "SELECT rol FROM katilimcilar WHERE public_id = ?"
+        [SQLite.fromString(userId)]
+    )
+    db.close()
+    if len(rows) == 0 or rows[0]["rol"].string() != "organizator" {
+        return context.respond(Web.text("Bu sayfa yalnızca organizatörler içindir.", 403))
+    }
+    return null
+}

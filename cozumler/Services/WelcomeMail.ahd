@@ -1,0 +1,36 @@
+require("Config/Mail.ahd")
+bring HTML
+bring SMTP
+bring Web
+from SMTP bring (SMTPMessage, SMTPError)
+
+sendWelcome: Function := (name: String, address: String) -> Bool {
+    if mailConfigured() == false {
+        return false
+    }
+    message: Local SMTPMessage := SMTP.message(
+        mailFromAddress()
+        [address]
+        "SeminerHub'a hoş geldiniz"
+    )
+    message = message.withText(
+        "Merhaba {name},\n\nKaydınız alındı. Hesabım sayfasından seminerinizi seçip yaka kartınızı indirebilirsiniz.\n\nSeminerHub"
+    )
+    // Çözüm (alıştırma): HTML sürümü. Web.UI metni kaçışladığı için ad güvenle yerleşir.
+    message = message.withHtml(HTML.render(Web.UI.div(
+        [
+            Web.UI.h2("SeminerHub'a hoş geldiniz", {"style": "color:#0d6efd"})
+            Web.UI.p("Merhaba {name},")
+            Web.UI.p("Kaydınız alındı. Hesabım sayfasından seminerinizi seçip yaka kartınızı indirebilirsiniz.")
+            Web.UI.p("SeminerHub", {"style": "color:#6c757d"})
+        ]
+        {"style": "font-family:sans-serif"}
+    )))
+    attempt {
+        mailClient().send(message)
+    } except SMTPError as error {
+        write("E-posta gönderilemedi: {error.message}")
+        return false
+    }
+    return true
+}

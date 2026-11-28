@@ -1,0 +1,33 @@
+require("Config/App.ahd")
+require("Config/Database.ahd")
+require("Layouts/Main.ahd")
+bring SQLite
+bring Web
+from SQLite bring Database
+from Web bring (RequestContext, Response, AppConfig)
+
+verifyPage: Function := (context: RequestContext) -> Response {
+    config: Local AppConfig := configuration()
+    parts: Local List<String> := context.request.path().split("/")
+    code: Local String := parts[len(parts) - 1]
+
+    db: Local Database := openDb()
+    rows: Local := db.query(
+        "SELECT k.ad_soyad, s.baslik, s.tarih FROM katilimcilar k JOIN seminerler s ON s.id = k.seminer_id WHERE k.public_id = ?"
+        [SQLite.fromString(code)]
+    )
+    db.close()
+
+    if len(rows) == 0 {
+        return context.respond(mainLayout(config, "Kart doğrulama", [
+            Web.UI.h1("Kart doğrulama")
+            Web.UI.p("✗ Geçersiz kart", {"class": "alert alert-danger"})
+        ], 404))
+    }
+    return context.respond(mainLayout(config, "Kart doğrulama", [
+        Web.UI.h1("Kart doğrulama")
+        Web.UI.p("✓ Geçerli kart", {"class": "alert alert-success"})
+        Web.UI.p(rows[0]["ad_soyad"].string(), {"class": "fs-3 fw-bold"})
+        Web.UI.p("{rows[0]["baslik"].string()} — {rows[0]["tarih"].string()}")
+    ]))
+}

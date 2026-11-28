@@ -1,0 +1,19 @@
+bring Web
+from Web bring HTMLNode
+
+seminarCard: Function := (title: String, date: String, speaker: String) -> HTMLNode {
+    return Web.UI.div(
+        [
+            Web.UI.div(
+                [
+                    Web.UI.span(date, {"class": "badge text-bg-warning"})
+                    Web.UI.h5(title, {"class": "card-title mt-2"})
+                    Web.UI.p("Konuşmacı: {speaker}", {"class": "card-text"})
+                    Web.UI.a("/kayit", "Kayıt ol", {"class": "btn btn-primary"})
+                ]
+                {"class": "card-body"}
+            )
+        ]
+        {"class": "card seminar-card"}
+    )
+}

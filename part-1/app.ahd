@@ -1,0 +1,28 @@
+require("Config/App.ahd")
+require("Config/Mail.ahd")
+require("Pages/Home.ahd")
+require("Pages/About.ahd")
+require("Pages/Errors.ahd")
+bring Web
+from Web bring (App, SessionStore)
+
+site: App := Web.app(application)
+sessions: SessionStore := Web.sessions(
+    "ahdsession"
+    86400
+    application.isSecure()
+    "Lax"
+)
+routes := Web.routes(site, sessions)
+site.assets("/assets", "public")
+routes.get("/", home)
+routes.get("/hakkinda", about)
+routes.get("/ornek-hata", exampleError)
+site.notFound(notFound)
+site.internalError(serverError)
+if application.isSecure() {
+    write("{application.name} — {application.effectiveURL()}")
+} else {
+    write("{application.name} — http://{application.address()}")
+}
+site.start()

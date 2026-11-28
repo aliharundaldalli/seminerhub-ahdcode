@@ -1,0 +1,24 @@
+require("Config/Mail.ahd")
+bring SMTP
+from SMTP bring (SMTPMessage, SMTPError)
+
+sendWelcome: Function := (name: String, address: String) -> Bool {
+    if mailConfigured() == false {
+        return false
+    }
+    message: Local SMTPMessage := SMTP.message(
+        mailFromAddress()
+        [address]
+        "SeminerHub'a hoş geldiniz"
+    )
+    message = message.withText(
+        "Merhaba {name},\n\nKaydınız alındı. Hesabım sayfasından seminerinizi seçip yaka kartınızı indirebilirsiniz.\n\nSeminerHub"
+    )
+    attempt {
+        mailClient().send(message)
+    } except SMTPError as error {
+        write("E-posta gönderilemedi: {error.message}")
+        return false
+    }
+    return true
+}

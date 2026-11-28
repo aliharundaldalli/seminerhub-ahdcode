@@ -1,0 +1,12 @@
+require("Config/App.ahd")
+require("Layouts/Main.ahd")
+bring Web
+from Web bring (RequestContext, Response, AppConfig)
+
+about: Function := (context: RequestContext) -> Response {
+    config: Local AppConfig := configuration()
+    return context.respond(mainLayout(config, "Hakkında", [
+        Web.UI.h1("Hakkında")
+        Web.UI.p("Bu sayfa aynı yerleşimi kullanır.")
+    ]))
+}

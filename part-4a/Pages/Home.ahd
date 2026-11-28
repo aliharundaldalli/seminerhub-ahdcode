@@ -1,0 +1,18 @@
+require("Config/App.ahd")
+require("Layouts/Main.ahd")
+bring Web
+from Web bring (RequestContext, Response, AppConfig)
+
+home: Function := (context: RequestContext) -> Response {
+    config: Local AppConfig := configuration()
+    return context.respond(mainLayout(config, "Ana sayfa", [
+        Web.UI.h1("SeminerHub'a hoş geldiniz")
+        Web.UI.p("Merhaba, {config.name}.")
+        Web.UI.p("İstanbul'da küçük bir başlangıç. Ortam: {config.environment}.")
+        Web.UI.ul([
+            Web.UI.li("Bileşenler")
+            Web.UI.li("Yerleşim")
+            Web.UI.li("Hata sayfaları")
+        ])
+    ]))
+}

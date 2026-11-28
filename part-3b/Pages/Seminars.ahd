@@ -1,0 +1,31 @@
+require("Config/App.ahd")
+require("Config/Database.ahd")
+require("Layouts/Main.ahd")
+require("Components/SeminarCard.ahd")
+bring SQLite
+bring Web
+from SQLite bring Database
+from Web bring (RequestContext, Response, AppConfig, HTMLNode)
+
+seminars: Function := (context: RequestContext) -> Response {
+    config: Local AppConfig := configuration()
+    db: Local Database := openDb()
+    rows: Local := db.query("SELECT baslik, tarih, konusmaci FROM seminerler ORDER BY id")
+    db.close()
+
+    cards: Local List<HTMLNode> := []
+    for row in rows {
+        card: Local HTMLNode := seminarCard(
+            row["baslik"].string()
+            row["tarih"].string()
+            row["konusmaci"].string()
+        )
+        cards.add(Web.UI.div([card], {"class": "col-md-4"}))
+    }
+
+    return context.respond(mainLayout(config, "Seminerler", [
+        Web.UI.h1("Seminerler")
+        Web.UI.p("Yaklaşan seminerlerimiz:")
+        Web.UI.div(cards, {"class": "row g-3"})
+    ]))
+}

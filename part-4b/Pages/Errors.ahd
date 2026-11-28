@@ -1,0 +1,24 @@
+require("Config/App.ahd")
+require("Layouts/Main.ahd")
+bring Web
+from Web bring (Request, RequestContext, Response, AppConfig)
+
+notFound: Function := (request: Request) -> Response {
+    config: Local AppConfig := configuration()
+    return mainLayout(config, "Sayfa bulunamadı", [
+        Web.UI.h1("Sayfa bulunamadı")
+        Web.UI.p("Bu adres bu sitede yok.")
+    ], 404)
+}
+
+serverError: Function := (request: Request) -> Response {
+    config: Local AppConfig := configuration()
+    return mainLayout(config, "Sunucu hatası", [
+        Web.UI.h1("Sunucu hatası")
+        Web.UI.p("İstek tamamlanamadı. Ayrıntı gösterilmez.")
+    ], 500)
+}
+
+exampleError: Function := (context: RequestContext) -> Response {
+    toss(DomainError("ornek"))
+}

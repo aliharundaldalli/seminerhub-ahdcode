@@ -1,0 +1,83 @@
+require("Config/App.ahd")
+require("Config/Database.ahd")
+require("Layouts/Main.ahd")
+bring SQLite
+bring Time
+bring Web
+from SQLite bring Database
+from Web bring (RequestContext, Response, AppConfig, HTMLNode, Form)
+
+verifyPage: Function := (context: RequestContext) -> Response {
+    config: Local AppConfig := configuration()
+    parts: Local List<String> := context.request.path().split("/")
+    code: Local String := parts[len(parts) - 1]
+
+    db: Local Database := openDb()
+    rows: Local := db.query(
+        "SELECT k.ad_soyad, k.giris_zamani, s.baslik, s.tarih FROM katilimcilar k JOIN seminerler s ON s.id = k.seminer_id WHERE k.public_id = ?"
+        [SQLite.fromString(code)]
+    )
+    // Çözüm (alıştırma): kartı okutan kişi organizatör mü?
+    organizer: Local Bool := false
+    viewer: Local String? := context.session.get("user_public_id")
+    if viewer != null {
+        me: Local := db.query("SELECT rol FROM katilimcilar WHERE public_id = ?", [SQLite.fromString(viewer)])
+        if len(me) > 0 and me[0]["rol"].string() == "organizator" {
+            organizer = true
+        }
+    }
+    db.close()
+
+    if len(rows) == 0 {
+        return context.respond(mainLayout(config, "Kart doğrulama", [
+            Web.UI.h1("Kart doğrulama")
+            Web.UI.p("✗ Geçersiz kart", {"class": "alert alert-danger"})
+        ], 404, context))
+    }
+    content: Local List<HTMLNode> := [
+        Web.UI.h1("Kart doğrulama")
+        Web.UI.p("✓ Geçerli kart", {"class": "alert alert-success"})
+        Web.UI.p(rows[0]["ad_soyad"].string(), {"class": "fs-3 fw-bold"})
+        Web.UI.p("{rows[0]["baslik"].string()} — {rows[0]["tarih"].string()}")
+    ]
+    notice: Local String? := context.flashTake("notice")
+    if notice != null {
+        content.add(Web.UI.div([Web.UI.text(notice)], {"class": "alert alert-info"}))
+    }
+    // Çözüm (alıştırma): kapıda giriş işaretleme — düğmeyi yalnızca organizatör görür
+    if rows[0]["giris_zamani"].isNull() == false {
+        content.add(Web.UI.p("Giriş yaptı: {rows[0]["giris_zamani"].string()}", {"class": "text-muted"}))
+    } else {
+        if organizer {
+            content.add(Web.UI.form(
+                [
+                    Web.UI.csrfField(context)
+                    Web.UI.input("hidden", "kod", code)
+                    Web.UI.button("Geldi olarak işaretle", {"type": "submit", "class": "btn btn-primary"})
+                ]
+                {"method": "post", "action": "/dogrula/isaretle"}
+            ))
+        }
+    }
+    return context.respond(mainLayout(config, "Kart doğrulama", content, 200, context))
+}
+
+checkIn: Function := (context: RequestContext) -> Response {
+    form: Local Form := context.form()
+    if context.csrfValid() == false {
+        return context.respond(Web.text("Forbidden", 403))
+    }
+    code: Local String := form.value("kod")
+    db: Local Database := openDb()
+    changed: Local Int := db.execute(
+        "UPDATE katilimcilar SET giris_zamani = ? WHERE public_id = ? AND giris_zamani IS NULL"
+        [SQLite.fromString(Time.now().toISO()), SQLite.fromString(code)]
+    )
+    db.close()
+    if changed == 0 {
+        context.flashSet("notice", "Bu kişi zaten işaretlenmiş.")
+    } else {
+        context.flashSet("notice", "Giriş işaretlendi.")
+    }
+    return context.respond(Web.redirect("/dogrula/{code}"))
+}

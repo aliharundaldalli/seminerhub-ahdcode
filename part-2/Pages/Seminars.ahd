@@ -1,0 +1,21 @@
+require("Config/App.ahd")
+require("Layouts/Main.ahd")
+require("Components/SeminarCard.ahd")
+bring Web
+from Web bring (RequestContext, Response, AppConfig)
+
+seminars: Function := (context: RequestContext) -> Response {
+    config: Local AppConfig := configuration()
+    return context.respond(mainLayout(config, "Seminerler", [
+        Web.UI.h1("Seminerler")
+        Web.UI.p("Yaklaşan seminerlerimiz:")
+        Web.UI.div(
+            [
+                Web.UI.div([seminarCard("AhdCode ile Web'e Giriş", "10 Aralık", "Ali Yılmaz")], {"class": "col-md-4"})
+                Web.UI.div([seminarCard("Veritabanı Temelleri", "17 Aralık", "Ayşe Demir")], {"class": "col-md-4"})
+                Web.UI.div([seminarCard("Güvenli Formlar", "24 Aralık", "Mert Kaya")], {"class": "col-md-4"})
+            ]
+            {"class": "row g-3"}
+        )
+    ]))
+}

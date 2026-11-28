@@ -1,0 +1,60 @@
+require("Components/Navbar.ahd")
+require("Components/Footer.ahd")
+require("Config/Database.ahd")
+bring HTML
+bring SQLite
+bring Web
+from SQLite bring Database
+from Web bring (HTMLNode, Response, AppConfig, RequestContext)
+
+mainLayout: Function := (
+    config: AppConfig
+    title: String
+    content: List<HTMLNode>
+    status: Int := 200
+    context: RequestContext? := null
+) -> Response {
+    // Çözüm (alıştırma): menü için giriş durumu ve rol
+    signedIn: Local Bool := false
+    organizer: Local Bool := false
+    if context != null {
+        userId: Local String? := context.session.get("user_public_id")
+        if userId != null {
+            signedIn = true
+            db: Local Database := openDb()
+            rows: Local := db.query("SELECT rol FROM katilimcilar WHERE public_id = ?", [SQLite.fromString(userId)])
+            db.close()
+            if len(rows) > 0 and rows[0]["rol"].string() == "organizator" {
+                organizer = true
+            }
+        }
+    }
+    head: Local HTMLNode := Web.UI.element(
+        "head"
+        {}
+        [
+            Web.UI.element("meta", {"charset": "utf-8"}, [])
+            Web.UI.element("meta", {"name": "viewport", "content": "width=device-width, initial-scale=1"}, [])
+            Web.UI.element("title", {}, [Web.UI.text(title)])
+            Web.UI.stylesheet("/assets/vendor/bootstrap/bootstrap.min.css")
+            Web.UI.stylesheet("/assets/style.css")
+            Web.UI.element(
+                "script"
+                {"src": "/assets/vendor/bootstrap/bootstrap.bundle.min.js", "defer": "defer"}
+                []
+            )
+            Web.UI.element("script", {"src": "/assets/main.js", "defer": "defer"}, [])
+        ]
+    )
+    body: Local HTMLNode := Web.UI.element(
+        "body"
+        {"class": "app-shell"}
+        [
+            navbar(signedIn, organizer)
+            Web.UI.main(content, {"class": "app-main"})
+            footer(config.name)
+        ]
+    )
+    document: Local HTMLNode := Web.UI.element("html", {"lang": "tr"}, [head, body])
+    return Web.markup("<!DOCTYPE html>{HTML.render(document)}", status)
+}

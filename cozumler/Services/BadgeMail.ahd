@@ -1,0 +1,26 @@
+require("Config/Mail.ahd")
+require("Services/BadgePDF.ahd")
+bring SMTP
+from SMTP bring (SMTPMessage, SMTPError)
+
+// Çözüm (alıştırma): seminer seçilince yaka kartı e-postaya eklenir.
+sendBadge: Function := (name: String, address: String, publicId: String, seminar: String) -> Bool {
+    if mailConfigured() == false {
+        return false
+    }
+    pdfPath: Local String := badgePDF(publicId, name, seminar)
+    message: Local SMTPMessage := SMTP.message(
+        mailFromAddress()
+        [address]
+        "Yaka kartınız: {seminar}"
+    )
+    message = message.withText("Merhaba {name},\n\nYaka kartınız ekte. Seminer günü girişte gösterin.\n\nSeminerHub")
+    message = message.withAttachment(pdfPath, "seminerhub-yaka-karti.pdf", "application/pdf")
+    attempt {
+        mailClient().send(message)
+    } except SMTPError as error {
+        write("E-posta gönderilemedi: {error.message}")
+        return false
+    }
+    return true
+}

@@ -1,0 +1,41 @@
+require("Components/Navbar.ahd")
+require("Components/Footer.ahd")
+bring HTML
+bring Web
+from Web bring (HTMLNode, Response, AppConfig)
+
+mainLayout: Function := (
+    config: AppConfig
+    title: String
+    content: List<HTMLNode>
+    status: Int := 200
+) -> Response {
+    head: Local HTMLNode := Web.UI.element(
+        "head"
+        {}
+        [
+            Web.UI.element("meta", {"charset": "utf-8"}, [])
+            Web.UI.element("meta", {"name": "viewport", "content": "width=device-width, initial-scale=1"}, [])
+            Web.UI.element("title", {}, [Web.UI.text(title)])
+            Web.UI.stylesheet("/assets/vendor/bootstrap/bootstrap.min.css")
+            Web.UI.stylesheet("/assets/style.css")
+            Web.UI.element(
+                "script"
+                {"src": "/assets/vendor/bootstrap/bootstrap.bundle.min.js", "defer": "defer"}
+                []
+            )
+            Web.UI.element("script", {"src": "/assets/main.js", "defer": "defer"}, [])
+        ]
+    )
+    body: Local HTMLNode := Web.UI.element(
+        "body"
+        {"class": "app-shell"}
+        [
+            navbar()
+            Web.UI.main(content, {"class": "app-main"})
+            footer(config.name)
+        ]
+    )
+    document: Local HTMLNode := Web.UI.element("html", {"lang": "tr"}, [head, body])
+    return Web.markup("<!DOCTYPE html>{HTML.render(document)}", status)
+}

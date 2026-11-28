@@ -1,0 +1,28 @@
+bring Barcode
+bring File
+bring Latex as L
+
+badgePDF: Function := (publicId: String, name: String, seminar: String) -> String {
+    if not File.exists("storage/cards") {
+        File.createDir("storage/cards")
+    }
+    barcodePath: Local String := "storage/cards/{publicId}.png"
+    pdfPath: Local String := "storage/cards/{publicId}.pdf"
+    Barcode.code128(publicId).savePNG(barcodePath, 640, 150)
+
+    body: Local String := r"\thispagestyle{empty}\vspace*{0.6cm}" + "\n"
+    body += r"{\Large\bfseries SeminerHub 2026}\par\vspace{0.8cm}" + "\n"
+    body += r"{\fontsize{20}{24}\selectfont\bfseries " + L.escape(name) + r"}\par\vspace{0.3cm}" + "\n"
+    body += r"{\itshape " + L.escape(seminar) + r"}\par\vspace{0.8cm}" + "\n"
+    body += L.qr("https://seminerhub.test/dogrula/{publicId}", 3.0, "Q") + r"\par\vspace{0.6cm}" + "\n"
+    body += L.image(barcodePath, {"width": 6.4})
+
+    source: Local String := L.document(
+        body: L.center(body)
+        paper: "Custom"
+        pageSize: {"width": 10.5, "height": 14.8}
+        margins: {"top": 0.9, "bottom": 0.9, "left": 0.9, "right": 0.9}
+    )
+    L.pdf(source, pdfPath)
+    return pdfPath
+}

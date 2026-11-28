@@ -1,0 +1,63 @@
+# SeminerHub — AhdCode ile Sıfırdan Web Sitesi
+
+"AhdCode ile Sıfırdan Web Sitesi" video serisinde adım adım yazılan **SeminerHub** projesinin kodları.
+Her klasör, aynı adlı videonun **sonundaki** proje durumudur. Bir yerde takılırsanız kendi kodunuzu
+ilgili klasörle karşılaştırabilirsiniz.
+
+Bütün kod AhdCode **v2.12.0** ile yazıldı ve her klasör `ahdcode check app.ahd` ile hatasız derlenir.
+
+## Klasörler
+
+| Klasör | Video | Bu videoda eklenenler |
+| --- | --- | --- |
+| `part-1/` | Part 1 | Kurulum (`ahdcode init web` → Basic), ilk değişiklik |
+| `part-2/` | Part 2 | Menü, ortak çerçeve ve alt bilgi, Seminerler sayfası, seminer kartı, stil |
+| `part-3a/` | Part 3a | SQLite veritabanı ve migration'lar, kayıt formu, doğrulama, parola özeti (Argon2id) |
+| `part-3b/` | Part 3b | Giriş/çıkış ve oturum, hesap sayfası, seminer seçimi, PDF yaka kartı, yetki (403) |
+| `part-4a/` | Part 4a | Roller ve organizatör paneli, seminer ekleme, kayıt silme, karekod doğrulama sayfası |
+| `part-4b/` | Part 4b | Hoş geldin e-postası, anket, grafik, Excel raporu, kalıcı oturumlar, yayına hazırlık |
+| `cozumler/` | — | Videolardaki **alıştırmaların çözümleri** (aşağıda) |
+
+## Çalıştırma
+
+```bash
+cd part-4b                       # ya da istediğiniz klasör
+cp .env.example .env             # ayarlar (gerçek .env depoya konmaz)
+```
+
+`part-3a` ve sonrası veritabanı kullanır. Veritabanı dosyası depoda yoktur; tabloları siz kurarsınız:
+
+```bash
+mkdir storage
+ahdcode migrate up --db storage/seminerhub.db
+```
+
+`.env` dosyasına `DB_PATH=storage/seminerhub.db` satırını ekleyin, sonra:
+
+```bash
+ahdcode dev app.ahd
+```
+
+**İlk organizatör** (`part-4a` ve sonrası): siteye kayıt olun, sonra kendinizi elle organizatör yapın:
+
+```bash
+sqlite3 storage/seminerhub.db "UPDATE katilimcilar SET rol = 'organizator' WHERE eposta = 'sizin@adresiniz';"
+```
+
+**E-posta** (`part-4b`): `.env`'deki `MAIL_*` ayarları boşsa site e-posta göndermeden çalışır.
+Gerçek gönderim için Gmail uygulama şifresi kullanın; asıl Gmail parolanızı asla yazmayın.
+
+## Alıştırmalar ve çözümleri (`cozumler/`)
+
+Videolarda "yolu gösterdik, yazmayı size bırakıyoruz" dediğimiz alıştırmalar. Önce kendiniz deneyin,
+sonra karşılaştırın. Çözümlü satırlar kodda `// Çözüm (alıştırma)` yorumuyla işaretli.
+
+| Alıştırma | Çözüm |
+| --- | --- |
+| Giriş yapmışken menüde hâlâ "Kayıt ol" görünüyor; organizatöre "Panel" bağlantısı yok | `Layouts/Main.ahd` artık isteğe bağlı `context` alır ve `Components/Navbar.ahd`'ye giriş durumunu ve rolü iletir. Sayfalar `mainLayout(…, 200, context)` ile çağırır. |
+| Kapıda "geldi" diye işaretlemek | `migrations/0008_add_giris_to_katilimcilar`, `Pages/Verify.ahd` (düğmeyi yalnızca organizatör görür, `POST /dogrula/isaretle`), panelde "Giriş" sütunu |
+| HTML e-posta | `Services/WelcomeMail.ahd`: `withHtml`; metin `Web.UI` ile kurulduğu için ad kaçışlanır |
+| Yaka kartını e-postaya eklemek | `Services/BadgeMail.ahd` (`withAttachment`), seminer seçilince `Pages/Account.ahd` gönderir |
+| Seminer formunda hata olunca yazılanlar kaybolmasın | `Pages/Admin.ahd`: `adminView(context, old, errors, status)`; hata olunca 422 ile yeniden çizilir |
+
+`cozumler/` için ayrıca bir migration daha uygulanır (`ahdcode migrate up` hepsini sırayla uygular).

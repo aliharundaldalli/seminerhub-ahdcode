@@ -1,0 +1,84 @@
+require("Config/App.ahd")
+require("Config/Database.ahd")
+require("Layouts/Main.ahd")
+bring SQLite
+bring Web
+from SQLite bring (Database, SQLiteError)
+from Web bring (RequestContext, Response, AppConfig, HTMLNode, Form)
+
+surveyPage: Function := (context: RequestContext) -> Response {
+    config: Local AppConfig := configuration()
+    content: Local List<HTMLNode> := [
+        Web.UI.h1("Anket")
+        Web.UI.p("Seminer nasıldı? 1 en düşük, 5 en yüksek puan.")
+    ]
+    notice: Local String? := context.flashTake("notice")
+    if notice != null {
+        content.add(Web.UI.div([Web.UI.text(notice)], {"class": "alert alert-success"}))
+    }
+    problem: Local String? := context.flashTake("error")
+    if problem != null {
+        content.add(Web.UI.div([Web.UI.text(problem)], {"class": "alert alert-danger"}))
+    }
+    options: Local List<HTMLNode> := []
+    for score in [5, 4, 3, 2, 1] {
+        options.add(Web.UI.option(str(score), str(score)))
+    }
+    content.add(Web.UI.form(
+        [
+            Web.UI.csrfField(context)
+            Web.UI.labelFor("puan", "Puanınız", {"class": "form-label"})
+            Web.UI.select("puan", options, {"id": "puan", "class": "form-select mb-3"})
+            Web.UI.labelFor("yorum", "Yorumunuz (isteğe bağlı)", {"class": "form-label"})
+            Web.UI.textarea("yorum", "", {"id": "yorum", "rows": "3", "class": "form-control mb-3"})
+            Web.UI.button("Gönder", {"type": "submit", "class": "btn btn-primary"})
+        ]
+        {"method": "post", "action": "/anket"}
+    ))
+    return context.respond(mainLayout(config, "Anket", content))
+}
+
+surveySubmit: Function := (context: RequestContext) -> Response {
+    form: Local Form := context.form()
+    if context.csrfValid() == false {
+        return context.respond(Web.text("Forbidden", 403))
+    }
+    publicId: Local String? := context.session.get("user_public_id")
+    if publicId == null {
+        return context.respond(Web.redirect("/giris"))
+    }
+    score: Local Int := 0
+    attempt {
+        score = int(form.value("puan"))
+    }
+    except DomainError {
+        score = 0
+    }
+    except OverflowError {
+        score = 0
+    }
+    if score < 1 or score > 5 {
+        context.flashSet("error", "Puan 1 ile 5 arasında olmalı.")
+        return context.respond(Web.redirect("/anket"))
+    }
+
+    db: Local Database := openDb()
+    attempt {
+        db.execute(
+            "INSERT INTO anketler (katilimci_id, puan, yorum) SELECT id, ?, ? FROM katilimcilar WHERE public_id = ?"
+            [
+                SQLite.fromInt(score)
+                SQLite.fromString(form.value("yorum").trim())
+                SQLite.fromString(publicId)
+            ]
+        )
+    }
+    except SQLiteError {
+        db.close()
+        context.flashSet("error", "Anketi zaten doldurdunuz.")
+        return context.respond(Web.redirect("/anket"))
+    }
+    db.close()
+    context.flashSet("notice", "Teşekkürler, cevabınız kaydedildi.")
+    return context.respond(Web.redirect("/anket"))
+}

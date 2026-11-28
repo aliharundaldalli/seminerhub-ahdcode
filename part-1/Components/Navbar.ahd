@@ -1,0 +1,13 @@
+bring Web
+from Web bring HTMLNode
+
+navbar: Function := () -> HTMLNode {
+    return Web.UI.nav(
+        [
+            Web.UI.a("/", "Ana sayfa", {"class": "nav-link"})
+            Web.UI.a("/hakkinda", "Hakkında", {"class": "nav-link"})
+            Web.UI.a("/ornek-hata", "Hata örneği", {"class": "nav-link"})
+        ]
+        {"class": "nav app-topbar", "aria-label": "Ana gezinme"}
+    )
+}

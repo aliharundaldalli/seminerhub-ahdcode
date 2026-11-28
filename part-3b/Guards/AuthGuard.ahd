@@ -1,0 +1,11 @@
+bring Web
+from Web bring (RequestContext, Response)
+
+requireAuth: Function := (context: RequestContext) -> Response? {
+    userId: Local String? := context.session.get("user_public_id")
+    if userId == null {
+        context.flashSet("error", "Bu sayfa için önce giriş yapmalısınız.")
+        return context.respond(Web.redirect("/giris"))
+    }
+    return null
+}

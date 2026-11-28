@@ -1,0 +1,81 @@
+require("Config/App.ahd")
+require("Config/Database.ahd")
+require("Layouts/Main.ahd")
+bring Security
+bring SQLite
+bring Web
+from SQLite bring Database
+from Web bring (RequestContext, Response, AppConfig, HTMLNode, Form, OldInput, ValidationErrors)
+
+loginView: Function := (
+    context: RequestContext
+    old: OldInput
+    errors: ValidationErrors
+    status: Int := 200
+) -> Response {
+    config: Local AppConfig := configuration()
+    content: Local List<HTMLNode> := [Web.UI.h1("Giriş yap")]
+
+    warning: Local String? := context.flashTake("error")
+    if warning != null {
+        content.add(Web.UI.p(warning, {"class": "alert alert-warning"}))
+    }
+    if errors.any() {
+        content.add(Web.UI.p(errors.messages()[0], {"class": "alert alert-danger"}))
+    }
+
+    content.add(Web.UI.form(
+        [
+            Web.UI.csrfField(context)
+            Web.UI.labelFor("eposta", "E-posta", {"class": "form-label"})
+            Web.UI.input("email", "eposta", old.value("eposta"), {"id": "eposta", "class": "form-control mb-3"})
+            Web.UI.labelFor("parola", "Parola", {"class": "form-label"})
+            Web.UI.input("password", "parola", "", {"id": "parola", "class": "form-control mb-2"})
+            Web.UI.button("Parolayı göster", {"type": "button", "class": "btn btn-link p-0 mb-3", "data-goster": "parola"})
+            Web.UI.br()
+            Web.UI.button("Giriş yap", {"type": "submit", "class": "btn btn-primary"})
+        ]
+        {"method": "post", "action": "/giris"}
+    ))
+    return context.respond(mainLayout(config, "Giriş yap", content, status))
+}
+
+loginPage: Function := (context: RequestContext) -> Response {
+    form: Local Form := context.form()
+    return loginView(context, form.old([]), Web.errors())
+}
+
+loginSubmit: Function := (context: RequestContext) -> Response {
+    form: Local Form := context.form()
+    if context.csrfValid() == false {
+        return context.respond(Web.text("Forbidden", 403))
+    }
+    eposta: Local String := form.value("eposta").trim().lower()
+    parola: Local String := form.value("parola")
+    errors: Local ValidationErrors := Web.errors()
+
+    db: Local Database := openDb()
+    rows: Local := db.query(
+        "SELECT public_id, ad_soyad, parola_hash FROM katilimcilar WHERE eposta = ?"
+        [SQLite.fromString(eposta)]
+    )
+    db.close()
+
+    if len(rows) == 0 or not Security.passwordVerify(parola, rows[0]["parola_hash"].string()) {
+        errors.add("eposta", "E-posta veya parola hatalı.")
+        return loginView(context, form.old(["eposta"]), errors, 422)
+    }
+
+    context.session.rotate()
+    context.session.set("user_public_id", rows[0]["public_id"].string())
+    context.session.set("user_name", rows[0]["ad_soyad"].string())
+    return context.respond(Web.redirect("/hesabim"))
+}
+
+logoutSubmit: Function := (context: RequestContext) -> Response {
+    if context.csrfValid() == false {
+        return context.respond(Web.text("Forbidden", 403))
+    }
+    context.session.destroy()
+    return context.respond(Web.redirect("/giris"))
+}
