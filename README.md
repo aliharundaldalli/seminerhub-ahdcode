@@ -18,7 +18,7 @@ Oynatma listesi: **[SeminerHub — AhdCode ile Sıfırdan Web Sitesi](https://ww
 | 4 | [Güvenlik testleri, giriş ve yaka kartı](https://youtu.be/UhzKLrIF0PI) | 18:54 | [`part-4/`](part-4) |
 | 5 | [Organizatör paneli ve karekod doğrulama](https://youtu.be/21EaIyWP42Y) | 18:25 | [`part-5/`](part-5) |
 | 6 | [E-posta, raporlar ve yayına alma](https://youtu.be/l9Uy2BZKXew) | 18:32 | [`part-6/`](part-6) |
-| 7 | Tasarım: menü, ana sayfa, kartlar ve yaka kartı | — | [`part-7/`](part-7) |
+| 7 | [Tasarım: menü, ana sayfa, kartlar ve yaka kartı](https://youtu.be/p-wdM_iNCno) | 9:34 | [`part-7/`](part-7) |
 
 ## Klasörler
 
