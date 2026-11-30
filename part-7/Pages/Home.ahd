@@ -1,0 +1,45 @@
+require("Config/App.ahd")
+require("Config/Database.ahd")
+require("Layouts/Main.ahd")
+require("Components/SeminarCard.ahd")
+bring SQLite
+bring Web
+from SQLite bring Database
+from Web bring (RequestContext, Response, AppConfig, HTMLNode)
+
+home: Function := (context: RequestContext) -> Response {
+    config: Local AppConfig := configuration()
+    db: Local Database := openDb()
+    rows: Local := db.query("SELECT baslik, tarih, konusmaci FROM seminerler ORDER BY id")
+    db.close()
+
+    cards: Local List<HTMLNode> := []
+    for row in rows {
+        cards.add(Web.UI.div(
+            [seminarCard(row["baslik"].string(), row["tarih"].string(), row["konusmaci"].string())]
+            {"class": "col-md-4"}
+        ))
+    }
+
+    hero: Local HTMLNode := Web.UI.section(
+        [
+            Web.UI.span("AhdCode ile yapıldı", {"class": "app-hero-badge"})
+            Web.UI.h1("Seminerlere kolayca kayıt olun")
+            Web.UI.p("Seminerinizi seçin, giriş yapın, karekodlu yaka kartınızı indirin.", {"class": "app-hero-lead"})
+            Web.UI.div(
+                [
+                    Web.UI.a("/kayit", "Hemen kayıt ol", {"class": "app-btn-primary"})
+                    Web.UI.a("/seminerler", "Seminerleri gör", {"class": "app-btn-ghost"})
+                ]
+                {"class": "app-hero-actions"}
+            )
+        ]
+        {"class": "app-hero"}
+    )
+
+    return context.respond(mainLayout(config, "Ana sayfa", [
+        hero
+        Web.UI.h2("Yaklaşan seminerler", {"class": "app-section-title"})
+        Web.UI.div(cards, {"class": "row g-4"})
+    ], 200, context))
+}

@@ -1,0 +1,35 @@
+require("Config/Database.ahd")
+bring File
+bring Math
+bring Plot
+bring SQLite
+bring Statistics
+from SQLite bring Database
+
+surveyChart: Function := () -> String {
+    db: Local Database := openDb()
+    rows: Local := db.query("SELECT puan FROM anketler")
+    db.close()
+
+    counts: Local List<Real> := [0.0, 0.0, 0.0, 0.0, 0.0]
+    scores: Local List<Real> := []
+    for row in rows {
+        score: Local Int := row["puan"].int()
+        scores.add(real(score))
+        counts[score - 1] = counts[score - 1] + 1.0
+    }
+    title: Local String := "Anket puanları"
+    if len(scores) > 0 {
+        title = "Anket puanları (ortalama {Math.round(Statistics.mean(scores), 2)})"
+    }
+
+    if not File.exists("storage/reports") {
+        File.createDir("storage/reports")
+    }
+    path: Local String := "storage/reports/anket.png"
+    chart: Local := Plot.bar(["1", "2", "3", "4", "5"], counts)
+    chart = chart.title(title).xLabel("Puan").yLabel("Kişi sayısı")
+    chart = chart.size(860, 480)
+    chart.save(path)
+    return path
+}

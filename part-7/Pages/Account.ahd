@@ -1,0 +1,75 @@
+require("Config/App.ahd")
+require("Config/Database.ahd")
+require("Layouts/Main.ahd")
+bring SQLite
+bring Web
+from SQLite bring Database
+from Web bring (RequestContext, Response, AppConfig, HTMLNode, Form)
+
+accountPage: Function := (context: RequestContext) -> Response {
+    config: Local AppConfig := configuration()
+    publicId: Local String? := context.session.get("user_public_id")
+    if publicId == null {
+        return context.respond(Web.redirect("/giris"))
+    }
+    db: Local Database := openDb()
+    me: Local := db.query(
+        "SELECT k.ad_soyad, s.baslik FROM katilimcilar k LEFT JOIN seminerler s ON s.id = k.seminer_id WHERE k.public_id = ?"
+        [SQLite.fromString(publicId)]
+    )
+    seminars: Local := db.query("SELECT id, baslik, tarih FROM seminerler ORDER BY id")
+    db.close()
+
+    content: Local List<HTMLNode> := [
+        Web.UI.h1("Hesabım")
+        Web.UI.p("Hoş geldiniz, {me[0]["ad_soyad"].string()}.")
+    ]
+    if me[0]["baslik"].isNull() {
+        options: Local List<HTMLNode> := []
+        for row in seminars {
+            options.add(Web.UI.option(str(row["id"].int()), "{row["baslik"].string()} — {row["tarih"].string()}"))
+        }
+        content.add(Web.UI.form(
+            [
+                Web.UI.csrfField(context)
+                Web.UI.labelFor("seminer_id", "Katılacağınız seminer", {"class": "form-label"})
+                Web.UI.select("seminer_id", options, {"id": "seminer_id", "class": "form-select mb-3"})
+                Web.UI.button("Seç", {"type": "submit", "class": "btn btn-primary"})
+            ]
+            {"method": "post", "action": "/hesabim/seminer"}
+        ))
+    } else {
+        content.add(Web.UI.p("Seminer: {me[0]["baslik"].string()}", {"class": "alert alert-info"}))
+        content.add(Web.UI.a("/kart/{publicId}", "Yaka kartını indir (PDF)", {"class": "btn btn-primary mb-3"}))
+        content.add(Web.UI.a("/anket", "Anketi doldur", {"class": "btn btn-outline-primary mb-3 ms-2"}))
+    }
+    content.add(Web.UI.form(
+        [
+            Web.UI.csrfField(context)
+            Web.UI.button("Çıkış yap", {"type": "submit", "class": "btn btn-outline-secondary"})
+        ]
+        {"method": "post", "action": "/cikis"}
+    ))
+    return context.respond(mainLayout(config, "Hesabım", content, 200, context))
+}
+
+chooseSeminar: Function := (context: RequestContext) -> Response {
+    form: Local Form := context.form()
+    if context.csrfValid() == false {
+        return context.respond(Web.text("Forbidden", 403))
+    }
+    publicId: Local String? := context.session.get("user_public_id")
+    if publicId == null {
+        return context.respond(Web.redirect("/giris"))
+    }
+    db: Local Database := openDb()
+    db.execute(
+        "UPDATE katilimcilar SET seminer_id = ? WHERE public_id = ?"
+        [
+            SQLite.fromInt(int(form.value("seminer_id")))
+            SQLite.fromString(publicId)
+        ]
+    )
+    db.close()
+    return context.respond(Web.redirect("/hesabim"))
+}

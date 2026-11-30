@@ -1,0 +1,55 @@
+require("Config/App.ahd")
+require("Config/Mail.ahd")
+require("Pages/Home.ahd")
+require("Pages/About.ahd")
+require("Pages/Seminars.ahd")
+require("Pages/Register.ahd")
+require("Pages/Login.ahd")
+require("Pages/Account.ahd")
+require("Pages/Badge.ahd")
+require("Pages/Admin.ahd")
+require("Pages/Verify.ahd")
+require("Pages/Survey.ahd")
+require("Guards/AuthGuard.ahd")
+require("Pages/Errors.ahd")
+bring Web
+from Web bring (App, SessionStore)
+
+site: App := Web.app(application)
+sessions: SessionStore := Web.persistentSessions(
+    "storage/sessions.db"
+    "ahdsession"
+    86400
+    application.isSecure()
+    "Lax"
+)
+routes := Web.routes(site, sessions)
+site.assets("/assets", "public")
+routes.get("/", home)
+routes.get("/hakkinda", about)
+routes.get("/seminerler", seminars)
+routes.get("/kayit", registerPage)
+routes.post("/kayit", registerSubmit)
+routes.get("/giris", loginPage)
+routes.post("/giris", loginSubmit)
+routes.post("/cikis", logoutSubmit)
+routes.get("/hesabim", accountPage, requireAuth)
+routes.post("/hesabim/seminer", chooseSeminar, requireAuth)
+routes.get("/kart/*", downloadBadge, requireAuth)
+routes.get("/dogrula/*", verifyPage)
+routes.get("/panel", adminPage, requireAuth, requireOrganizer)
+routes.post("/panel/seminer", addSeminar, requireAuth, requireOrganizer)
+routes.post("/panel/sil", deleteParticipant, requireAuth, requireOrganizer)
+routes.get("/panel/grafik", chartImage, requireAuth, requireOrganizer)
+routes.get("/panel/excel", excelDownload, requireAuth, requireOrganizer)
+routes.get("/anket", surveyPage, requireAuth)
+routes.post("/anket", surveySubmit, requireAuth)
+routes.get("/ornek-hata", exampleError)
+site.notFound(notFound)
+site.internalError(serverError)
+if application.isSecure() {
+    write("{application.name} — {application.effectiveURL()}")
+} else {
+    write("{application.name} — http://{application.address()}")
+}
+site.start()

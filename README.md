@@ -18,6 +18,7 @@ Oynatma listesi: **[SeminerHub — AhdCode ile Sıfırdan Web Sitesi](https://ww
 | 4 | [Güvenlik testleri, giriş ve yaka kartı](https://youtu.be/UhzKLrIF0PI) | 18:54 | [`part-4/`](part-4) |
 | 5 | [Organizatör paneli ve karekod doğrulama](https://youtu.be/21EaIyWP42Y) | 18:25 | [`part-5/`](part-5) |
 | 6 | [E-posta, raporlar ve yayına alma](https://youtu.be/l9Uy2BZKXew) | 18:32 | [`part-6/`](part-6) |
+| 7 | Tasarım: menü, ana sayfa, kartlar ve yaka kartı | — | [`part-7/`](part-7) |
 
 ## Klasörler
 
@@ -29,6 +30,7 @@ Oynatma listesi: **[SeminerHub — AhdCode ile Sıfırdan Web Sitesi](https://ww
 | `part-4/` | Part 4 | Güvenlik testleri, giriş/çıkış ve oturum, hesap sayfası, seminer seçimi, PDF yaka kartı, yetki (403) |
 | `part-5/` | Part 5 | Roller ve organizatör paneli, seminer ekleme, kayıt silme, karekod doğrulama sayfası |
 | `part-6/` | Part 6 | Hoş geldin e-postası, anket, grafik, Excel raporu, kalıcı oturumlar, yayına hazırlık |
+| `part-7/` | Part 7 | Tasarım: koyu menü (giriş durumuna göre değişen), başlık alanı, seminer kartları, alt bilgi; çerçeveli yaka kartı (LaTeX) |
 | `cozumler/` | — | Videolardaki **alıştırmaların çözümleri** (aşağıda) |
 
 ## Çalıştırma

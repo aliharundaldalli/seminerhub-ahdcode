@@ -1,0 +1,29 @@
+require("Config/Database.ahd")
+require("Services/BadgePDF.ahd")
+bring HTTP
+bring SQLite
+bring Web
+from SQLite bring Database
+from Web bring (RequestContext, Response)
+
+downloadBadge: Function := (context: RequestContext) -> Response {
+    parts: Local List<String> := context.request.path().split("/")
+    wanted: Local String := parts[len(parts) - 1]
+    mine: Local String? := context.session.get("user_public_id")
+    if mine != wanted {
+        return context.respond(Web.text("Bu yaka kartını indirme yetkiniz yok.", 403))
+    }
+
+    db: Local Database := openDb()
+    rows: Local := db.query(
+        "SELECT k.ad_soyad, s.baslik FROM katilimcilar k JOIN seminerler s ON s.id = k.seminer_id WHERE k.public_id = ?"
+        [SQLite.fromString(wanted)]
+    )
+    db.close()
+    if len(rows) == 0 {
+        return context.respond(Web.text("Önce bir seminer seçin.", 404))
+    }
+
+    pdfPath: Local String := badgePDF(wanted, rows[0]["ad_soyad"].string(), rows[0]["baslik"].string())
+    return context.respond(HTTP.download(pdfPath, "application/pdf", "seminerhub-yaka-karti.pdf"))
+}

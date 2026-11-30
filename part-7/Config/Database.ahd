@@ -1,0 +1,7 @@
+bring Env
+bring SQLite
+from SQLite bring Database
+
+openDb: Function := () -> Database {
+    return SQLite.open(Env.getOr("DB_PATH", "storage/seminerhub.db"))
+}

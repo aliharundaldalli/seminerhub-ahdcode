@@ -1,0 +1,31 @@
+bring Web
+from Web bring HTMLNode
+
+navbar: Function := (signedIn: Bool := false, organizer: Bool := false) -> HTMLNode {
+    links: Local List<HTMLNode> := [
+        Web.UI.a("/seminerler", "Seminerler", {"class": "app-nav-link"})
+        Web.UI.a("/hakkinda", "Hakkında", {"class": "app-nav-link"})
+    ]
+    if organizer {
+        links.add(Web.UI.a("/panel", "Panel", {"class": "app-nav-link"}))
+    }
+    button: Local HTMLNode := Web.UI.a("/giris", "Giriş yap", {"class": "app-nav-button"})
+    if signedIn {
+        button = Web.UI.a("/hesabim", "Hesabım", {"class": "app-nav-button"})
+    } else {
+        links.add(Web.UI.a("/kayit", "Kayıt ol", {"class": "app-nav-link"}))
+    }
+    return Web.UI.header(
+        [
+            Web.UI.nav(
+                [
+                    Web.UI.a("/", "SeminerHub", {"class": "app-brand-name"})
+                    Web.UI.div(links, {"class": "app-nav-links"})
+                    button
+                ]
+                {"class": "app-topbar", "aria-label": "Ana gezinme"}
+            )
+        ]
+        {"class": "app-navbar"}
+    )
+}

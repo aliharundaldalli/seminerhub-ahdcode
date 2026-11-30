@@ -1,0 +1,63 @@
+require("Config/Database.ahd")
+bring Excel
+bring File
+bring Math
+bring SQLite
+bring Statistics
+from Excel bring (Workbook, Sheet, Cell)
+from SQLite bring Database
+
+excelReport: Function := () -> String {
+    db: Local Database := openDb()
+    rows: Local := db.query(
+        "SELECT k.ad_soyad, k.eposta, s.baslik, a.puan, COALESCE(a.yorum, '') AS yorum FROM katilimcilar k LEFT JOIN seminerler s ON s.id = k.seminer_id LEFT JOIN anketler a ON a.katilimci_id = k.id WHERE k.rol = 'katilimci' ORDER BY k.id"
+    )
+    db.close()
+
+    book: Local Workbook := Excel.new().addSheet("Katilimcilar")
+    sheet: Local Sheet := book.sheet("Katilimcilar")
+    sheet = sheet.setRow(1, 1, [
+        Excel.fromString("Ad Soyad")
+        Excel.fromString("E-posta")
+        Excel.fromString("Seminer")
+        Excel.fromString("Puan")
+        Excel.fromString("Yorum")
+    ])
+    sheet = sheet.style(sheet.range(1, 1, 1, 5), Excel.style().bold(true).fillColor("#DDEBF7"))
+
+    line: Local Int := 2
+    scores: Local List<Real> := []
+    for row in rows {
+        seminar: Local Cell := Excel.blank()
+        if row["baslik"].isNull() == false {
+            seminar = Excel.fromString(row["baslik"].string())
+        }
+        score: Local Cell := Excel.blank()
+        if row["puan"].isNull() == false {
+            score = Excel.fromInt(row["puan"].int())
+            scores.add(real(row["puan"].int()))
+        }
+        sheet = sheet.setRow(line, 1, [
+            Excel.fromString(row["ad_soyad"].string())
+            Excel.fromString(row["eposta"].string())
+            seminar
+            score
+            Excel.fromString(row["yorum"].string())
+        ])
+        line = line + 1
+    }
+    if len(scores) > 0 {
+        sheet = sheet.setCell(line, 3, Excel.fromString("Ortalama puan"))
+        sheet = sheet.setCell(line, 4, Excel.fromReal(Math.round(Statistics.mean(scores), 2)))
+        sheet = sheet.style(sheet.range(line, 3, line, 4), Excel.style().bold(true))
+    }
+    sheet = sheet.columnWidth(1, 20.0).columnWidth(2, 22.0).columnWidth(3, 26.0).columnWidth(5, 40.0)
+    book = book.withSheet(sheet)
+
+    if not File.exists("storage/reports") {
+        File.createDir("storage/reports")
+    }
+    path: Local String := "storage/reports/seminerhub-rapor.xlsx"
+    book.save(path)
+    return path
+}

@@ -1,0 +1,41 @@
+require("Config/App.ahd")
+bring Barcode
+bring File
+bring Latex as L
+
+badgePDF: Function := (publicId: String, name: String, seminar: String) -> String {
+    if not File.exists("storage/cards") {
+        File.createDir("storage/cards")
+    }
+    barcodePath: Local String := "storage/cards/{publicId}.png"
+    pdfPath: Local String := "storage/cards/{publicId}.pdf"
+    Barcode.code128(publicId).savePNG(barcodePath, 640, 150)
+
+    // Sayfanın üstüne koyu bir şerit, altına ince altın bir çizgi.
+    band: Local String := L.overlay(r"""
+\fill[fill={rgb,255:red,15;green,27;blue,45}] (current page.north west) rectangle ([yshift=-2.6cm]current page.north east);
+\fill[fill={rgb,255:red,245;green,184;blue,46}] ([yshift=-2.6cm]current page.north west) rectangle ([yshift=-2.75cm]current page.north east);
+\node[text=white, font=\LARGE\bfseries] at ([yshift=-1.05cm]current page.north) {SeminerHub};
+\node[text={rgb,255:red,203;green,213;blue,225}, font=\small] at ([yshift=-1.85cm]current page.north) {Katılımcı kartı · 2026};
+""")
+    // İnce altın çerçeve.
+    frame: Local String := L.border(inset: 0.35, thickness: 1.2, color: "#F5B82E")
+
+    body: Local String := r"\thispagestyle{empty}" + "\n" + band + frame
+    body += r"\vspace*{2.3cm}" + "\n"
+    body += r"{\fontsize{22}{26}\selectfont\bfseries " + L.escape(name) + r"}\par\vspace{0.35cm}" + "\n"
+    body += r"{\large\itshape " + L.escape(seminar) + r"}\par\vspace{0.7cm}" + "\n"
+    body += L.qr("{configuration().effectiveURL()}/dogrula/{publicId}", 3.6, "Q") + r"\par\vspace{0.5cm}" + "\n"
+    body += L.image(barcodePath, {"width": 6.4}) + r"\par\vspace{0.45cm}" + "\n"
+    body += L.image("public/ahdcode-logo.png", {"width": 0.9}) + r"\par" + "\n"
+    body += r"{\scriptsize AhdCode ile yapıldı}" + "\n"
+
+    source: Local String := L.document(
+        body: L.center(body)
+        paper: "Custom"
+        pageSize: {"width": 10.5, "height": 14.8}
+        margins: {"top": 0.9, "bottom": 0.9, "left": 0.9, "right": 0.9}
+    )
+    L.pdf(source, pdfPath)
+    return pdfPath
+}
